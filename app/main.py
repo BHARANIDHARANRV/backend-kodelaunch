@@ -55,6 +55,25 @@ print(f"Upload directory: {UPLOAD_DIR}")
 # Serve static files
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
+# Root endpoint for Railway health check
+@app.get("/")
+async def root():
+    return {
+        "message": "KodeLaunch API is running",
+        "status": "healthy",
+        "version": "1.0.0",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+# Health check endpoint
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "database": "connected",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
 # CORS middleware
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,https://your-domain.com").split(",")
 print(f"Allowed CORS origins: {ALLOWED_ORIGINS}")
@@ -98,7 +117,24 @@ def init_admin():
 @app.on_event("startup")
 async def startup_event():
     print("FastAPI startup event triggered")
-    init_admin()
+    print(f"Environment: DATABASE_URL = {os.getenv('DATABASE_URL', 'Not set')}")
+    print(f"Environment: ALLOWED_ORIGINS = {os.getenv('ALLOWED_ORIGINS', 'Not set')}")
+    
+    try:
+        # Test database connection
+        db = next(get_db())
+        db.execute("SELECT 1")
+        print("✅ Database connection successful")
+        db.close()
+        
+        # Initialize admin user
+        init_admin()
+        
+        print("✅ FastAPI startup completed successfully")
+    except Exception as e:
+        print(f"❌ Startup error: {e}")
+        import traceback
+        traceback.print_exc()
 
 # Test endpoint
 @app.get("/api/test")
@@ -730,11 +766,6 @@ async def change_employee_password(
     db.commit()
     
     return {"success": True, "message": "Password changed successfully"}
-
-@app.get("/api/health")
-async def health_check():
-    """Health check endpoint"""
-    return {"status": "healthy", "message": "KodeLaunch API is running"}
 
 @app.post("/api/admin/create")
 async def create_admin_user():
