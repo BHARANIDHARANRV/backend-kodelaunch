@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException, status, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from datetime import timedelta, datetime, timezone
 import os
 import shutil
@@ -123,7 +124,7 @@ async def startup_event():
     try:
         # Test database connection
         db = next(get_db())
-        db.execute("SELECT 1")
+        db.execute(text("SELECT 1"))
         print("✅ Database connection successful")
         db.close()
         
